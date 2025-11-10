@@ -1,0 +1,102 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: auth-service
+  
+  datasource:
+    url: jdbc:postgresql://localhost:5432/postgres?currentSchema=AUTH_SCHEMA
+    username: auth_user
+    password: AUTH_PASS
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      schema: AUTH_SCHEMA
+      leak-detection-threshold: 60000
+      pool-name: AuthServiceHikariPool
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        use_sql_comments: true
+        default_schema: AUTH_SCHEMA
+
+  data:
+    jpa:
+      repositories:
+        enabled: true
+    # Redis - Solo se usa cuando app.token-storage.type=redis
+    # redis:
+    #   host: localhost
+    #   port: 6379
+    #   timeout: 2000ms
+    #   repositories:
+    #     enabled: false
+    #   lettuce:
+    #     pool:
+    #       max-active: 8
+    #       max-idle: 8
+    #       min-idle: 0
+
+  cache:
+    type: simple  # Cambiar a 'redis' cuando Redis esté disponible
+    # type: redis  # Descomentar cuando Redis esté disponible
+    # redis:
+    #   time-to-live: 3600000
+
+jwt:
+  secret: tcc-enterprise-hub-jwt-secret-key-minimum-256-bits-for-security-purposes-2024
+  expiration: 3600000 # 1 hora en milisegundos
+  refresh-expiration: 604800000 # 7 días en milisegundos
+  password-reset-expiration: 3600000 # 1 hora en milisegundos
+
+bucket4j:
+  enabled: true
+  filter-config:
+    login-endpoint:
+      bandwidths:
+        - capacity: 5
+          time: 1
+          unit: minutes
+      cache-size: 1000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.tcc.auth: DEBUG
+    org.springframework.security: DEBUG
+    org.hibernate.SQL: DEBUG
+
+# Configuración opcional para crear usuario admin por defecto
+# ⚠️ SOLO PARA DESARROLLO - NO USAR EN PRODUCCIÓN
+app:
+  create-default-admin: true  # Cambiar a true para crear usuario admin automáticamente
+  default-admin:
+    email: admin@tcc.com
+    password: Admin123!
+  
+  # Configuración de almacenamiento de tokens
+  # Opciones: 'redis' (producción) o 'memory' (desarrollo sin Redis)
+  # ⚠️ 'memory' NO es adecuado para producción - los tokens se pierden al reiniciar
+  token-storage:
+    type: memory  # Cambiar a 'redis' cuando Redis esté disponible
+    # type: redis  # Usar cuando Redis esté corriendo
+
